@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Börsenspiel – Historische Aktien</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  body { font-family: Arial, sans-serif; background: #f5f5f5; text-align: center; padding: 20px;}
+  canvas { max-width: 800px; margin: 20px auto; background: #fff; border-radius: 10px; padding: 10px;}
+  button { margin: 8px; padding: 10px 20px; font-size: 16px;}
+  .info { margin-top: 20px; font-size: 18px;}
+</style>
+</head>
+<body>
+
+<h1>📈 Börsenspiel</h1>
+<button id="newGame">🔄 NEW GAME</button>
+<button id="buyBtn">📥 BUY</button>
+<button id="sellBtn">📤 SELL</button>
+<button id="shortBtn">📉 SHORT</button>
+
+<p class="info">
+  Cash: $<span id="cash">10000</span> |
+  Position: <span id="position">0</span> |
+  Aktie: <span id="stockName">–</span> |
+  Gewinn/Verlust: $<span id="profit">0</span>
+</p>
+
+<canvas id="stockChart"></canvas>
+
+<script>
+const stocks = {
+  "Apple": [130,125,120,140,145,150,155,160,150,155,160,170,175,180,185,190,195,200,210,220,215,210,200,210,220,230,240,235,245,255,260,270,265,260,250,260,270,275,280,290,295,285,280,275,270,265,260,270,275,280,285,290,295,300,310,320,315,310,305,310],
+  "Meta": [260,250,240,245,255,260,265,270,260,250,240,250,255,265,275,280,290,300,310,320,315,310,300,310,320,330,340,335,345,355,360,370,365,360,350,355,365,375,380,390,395,385,380,375,370,365,360,365,370,380,385,390,395,400,410,420,415,410,405,410],
+  "Microsoft": [230,235,240,245,250,255,260,265,260,255,250,255,260,265,270,275,280,285,290,295,290,285,280,285,290,295,300,305,310,315,320,325,320,315,310,315,320,325,330,335,340,345,350,355,350,345,340,345,350,355,360,365,370,375,380,385,380,375,370,375],
+  "Tesla": [600,580,560,580,600,620,630,640,620,600,580,590,600,620,640,660,680,700,720,740,720,700,680,690,700,720,740,730,750,770,780,800,790,780,770,780,790,800,810,820,830,820,810,800,790,780,770,780,790,800,810,820,830,840,850,860,850,840,830,840],
+  "Nvidia": [150,145,140,150,160,170,180,190,180,170,160,170,180,190,200,210,220,230,240,250,240,230,220,230,240,250,260,255,265,275,285,295,290,285,280,290,295,300,305,310,315,310,305,300,295,290,285,290,295,300,305,310,315,320,330,340,335,330,325,330]
+};
+
+let currentStock = null;
+let cash = 10000;
+let position = 0; 
+let buyPrice = 0;
+
+const ctx = document.getElementById('stockChart').getContext('2d');
+let chart = new Chart(ctx, {
+    type: 'line',
+    data: { labels: Array.from({length: stocks["Apple"].length}, (_, i) => "M" + (i+1)),
+            datasets: [{ label: 'Preis', data: [], borderColor: 'blue', fill: false }] },
+    options: { responsive: true, scales: { y: { beginAtZero: false } } }
+});
+
+function updateChart() {
+    chart.data.datasets[0].data = stocks[currentStock];
+    chart.data.datasets[0].label = currentStock + " Kursverlauf";
+    chart.update();
+}
+
+function newGame() {
+    const names = Object.keys(stocks);
+    currentStock = names[Math.floor(Math.random()*names.length)];
+    document.getElementById('stockName').innerText = currentStock;
+    cash = 10000; position = 0; buyPrice = 0;
+    document.getElementById('cash').innerText = cash.toFixed(2);
+    document.getElementById('position').innerText = position;
+    document.getElementById('profit').innerText = 0;
+    updateChart();
+}
+
+function buy() {
+    const price = stocks[currentStock].slice(-1)[0];
+    if(cash >= price) { cash -= price; position += 1; buyPrice = price; updateInfo(); }
+}
+function sell() {
+    const price = stocks[currentStock].slice(-1)[0];
+    if(position > 0) { cash += price*position; position = 0; updateInfo(); }
+}
+function shortIt() {
+    const price = stocks[currentStock].slice(-1)[0];
+    if(position === 0) { position = -1; buyPrice = price; updateInfo(); }
+    else if(position < 0) { cash += (buyPrice-price); position = 0; updateInfo(); }
+}
+
+function updateInfo() {
+    document.getElementById('cash').innerText = cash.toFixed(2);
+    document.getElementById('position').innerText = position;
+    const price = stocks[currentStock].slice(-1)[0];
+    let profit = position>=0 ? (price-buyPrice)*position : (buyPrice-price)*Math.abs(position);
+    document.getElementById('profit').innerText = profit.toFixed(2);
+}
+
+document.getElementById('newGame').addEventListener('click', newGame);
+document.getElementById('buyBtn').addEventListener('click', buy);
+document.getElementById('sellBtn').addEventListener('click', sell);
+document.getElementById('shortBtn').addEventListener('click', shortIt);
+
+newGame();
+</script>
+
+</body>
+</html>
